@@ -263,6 +263,22 @@ mod tests {
             assert!(let Ok(params) = Params::try_parse_from(["redder", "command", option]));
             check!(params.command == ["command", option]);
         }
+    }
+
+    #[test]
+    fn args_version_after_command_double_dash() {
+        assert!(
+            let Ok(params) = Params::try_parse_from([
+                "redder", "command", "--help", "--", "--version",
+            ])
+        );
+        check!(params.command == ["command", "--help", "--", "--version"]);
+        check!(params.always_color == false);
+        check!(params.separate == false);
+    }
+
+    #[test]
+    fn args_version_after_double_dash_command_double_dash() {
         assert!(
             let Ok(params) = Params::try_parse_from([
                 "redder", "--", "command", "--help", "--", "--version",
