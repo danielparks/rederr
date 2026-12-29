@@ -11,12 +11,9 @@ use termcolor::{ColorChoice, StandardStream};
 #[derive(Debug, Parser)]
 #[clap(version, about)]
 pub struct Params {
-    /// The executable to run.
-    pub command: OsString,
-
-    /// Arguments to pass to the executable.
-    #[clap(allow_hyphen_values = true)]
-    pub args: Vec<OsString>,
+    /// The executable to run, followed by its arguments.
+    #[clap(required = true, trailing_var_arg = true, num_args = 1..)]
+    pub command: Vec<OsString>,
 
     /// Always output in color.
     #[clap(long, short = 'c')]
@@ -158,8 +155,7 @@ mod tests {
                 "--foo",
             ])
         );
-        check!(params.command == "command");
-        check!(params.args == ["--foo"]);
+        check!(params.command == ["command", "--foo"]);
         check!(params.always_color == true);
         check!(params.separate == false);
     }
@@ -174,8 +170,7 @@ mod tests {
                 "-f",
             ])
         );
-        check!(params.command == "command");
-        check!(params.args == ["-f"]);
+        check!(params.command == ["command", "-f"]);
         check!(params.always_color == true);
         check!(params.separate == false);
     }
@@ -191,14 +186,12 @@ mod tests {
                 "--foo",
             ])
         );
-        check!(params.command == "command");
-        check!(params.args == ["-f", "--foo"]);
+        check!(params.command == ["command", "-f", "--foo"]);
         check!(params.always_color == true);
         check!(params.separate == false);
     }
 
     #[test]
-    #[ignore = "clap doesn’t stop parsing after first non-flag"]
     fn args_our_long_option_after_command() {
         assert!(
             let Ok(params) = Params::try_parse_from([
@@ -208,14 +201,12 @@ mod tests {
                 "--separate",
             ])
         );
-        check!(params.command == "command");
-        check!(params.args == ["--separate"]);
+        check!(params.command == ["command", "--separate"]);
         check!(params.always_color == true);
         check!(params.separate == false);
     }
 
     #[test]
-    #[ignore = "clap doesn’t stop parsing after first non-flag"]
     fn args_our_same_long_option_after_command() {
         assert!(
             let Ok(params) = Params::try_parse_from([
@@ -225,34 +216,29 @@ mod tests {
                 "--separate",
             ])
         );
-        check!(params.command == "command");
-        check!(params.args == ["-s"]);
+        check!(params.command == ["command", "--separate"]);
         check!(params.always_color == false);
         check!(params.separate == true);
     }
 
     #[test]
-    #[ignore = "clap doesn’t stop parsing after first non-flag"]
     fn args_our_short_option_after_command() {
         assert!(
             let Ok(params) =
                 Params::try_parse_from(["redder", "-c", "command", "-s"])
         );
-        check!(params.command == "command");
-        check!(params.args == ["-s"]);
+        check!(params.command == ["command", "-s"]);
         check!(params.always_color == true);
         check!(params.separate == false);
     }
 
     #[test]
-    #[ignore = "clap doesn’t stop parsing after first non-flag"]
     fn args_our_same_short_option_after_command() {
         assert!(
             let Ok(params) =
                 Params::try_parse_from(["redder", "-s", "command", "-s"])
         );
-        check!(params.command == "command");
-        check!(params.args == ["-s"]);
+        check!(params.command == ["command", "-s"]);
         check!(params.always_color == false);
         check!(params.separate == true);
     }
@@ -264,10 +250,33 @@ mod tests {
                 "redder", "-s", "command", "-abc", "foo", "--", "-s", "--bar",
             ])
         );
-        check!(params.command == "command");
-        check!(params.args == ["-abc", "foo", "--", "-s", "--bar"]);
+        check!(
+            params.command == ["command", "-abc", "foo", "--", "-s", "--bar"]
+        );
         check!(params.always_color == false);
         check!(params.separate == true);
+    }
+
+    #[test]
+    fn args_help_and_version_after_command() {
+        for option in ["--help", "--version"] {
+            assert!(let Ok(params) = Params::try_parse_from(["redder", "command", option]));
+            check!(params.command == ["command", option]);
+        }
+        assert!(
+            let Ok(params) = Params::try_parse_from([
+                "redder", "--", "command", "--help", "--", "--version",
+            ])
+        );
+        check!(params.command == ["command", "--help", "--", "--version"]);
+        check!(params.always_color == false);
+        check!(params.separate == false);
+    }
+
+    #[test]
+    fn args_missing_command() {
+        assert!(let Err(error) = Params::try_parse_from(["redder", "-s"]));
+        check!(error.kind() == ErrorKind::MissingRequiredArgument);
     }
 
     #[test]

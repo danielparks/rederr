@@ -5,6 +5,9 @@ $ rederr my-program
 . . .
 ```
 
+Put rederr options before the executable name. All arguments after the
+executable name are passed unchanged to the child process.
+
 If output is emitted on both stderr and stdout at near the same time it may end
 up out of order. Unfortunately, I don’t see a good way to fix this.
 
