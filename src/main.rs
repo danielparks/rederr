@@ -53,13 +53,15 @@ fn cli(params: &Params) -> anyhow::Result<()> {
     let run_timeout = Timeout::from(params.run_timeout).start();
     let idle_timeout = Timeout::from(params.idle_timeout);
 
-    let mut child = process::Command::new(&params.command)
-        .args(&params.args)
+    let (command, args) =
+        params.command.split_first().expect("command is required");
+    let mut child = process::Command::new(command)
+        .args(args)
         .stdout(process::Stdio::piped())
         .stderr(process::Stdio::piped())
         .spawn()
         .unwrap_or_else(|err| {
-            fail!("Could not run command {:?}: {}", params.command, err);
+            fail!("Could not run command {:?}: {}", command, err);
         });
 
     let mut sources = popol::Sources::with_capacity(2);

@@ -168,3 +168,31 @@ fn invalid_utf8_debug() {
     check!(output.stdout.contains_str("\"bad \\xe2(\\xa1 bad\\n\""));
     check!(output.stderr.as_bstr() == "");
 }
+
+#[test]
+fn child_arguments_that_match_rederr_options() {
+    let output = helpers::rederr([
+        "-s",
+        "printf",
+        "%s\n",
+        "-s",
+        "--help",
+        "--",
+        "--version",
+    ])
+    .output()
+    .unwrap();
+
+    check!(output.status.success());
+    check!(output.stdout.as_bstr() == "-s\n--help\n--\n--version\n");
+    check!(output.stderr.as_bstr() == "");
+}
+
+#[test]
+fn child_first_argument_matches_rederr_option() {
+    let output = helpers::rederr(["-s", "echo", "-s"]).output().unwrap();
+
+    check!(output.status.success());
+    check!(output.stdout.as_bstr() == "-s\n");
+    check!(output.stderr.as_bstr() == "");
+}
